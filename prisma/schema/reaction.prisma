@@ -12,7 +12,7 @@ model Reaction {
 
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@unique([messageId, userId, emoji])
+  @@unique([messageId, userId])
   @@index([messageId])
   @@index([userId])
   @@map("reactions")
