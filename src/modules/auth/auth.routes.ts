@@ -71,4 +71,4 @@ router.get(
   authController.me.bind(authController)
 );
 
-export const AuthRoutes = router;
+export const authRoutes = router;
