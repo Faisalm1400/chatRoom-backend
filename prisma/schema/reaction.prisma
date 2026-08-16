@@ -1,0 +1,19 @@
+model Reaction {
+  id String @id @default(uuid()) @db.Uuid
+
+  messageId String @db.Uuid
+  userId    String @db.Uuid
+
+  emoji String
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  message   Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId, emoji])
+  @@index([messageId])
+  @@index([userId])
+  @@map("reactions")
+}

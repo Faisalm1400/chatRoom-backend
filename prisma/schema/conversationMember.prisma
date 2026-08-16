@@ -1,0 +1,25 @@
+model ConversationMember {
+  id String @id @default(uuid()) @db.Uuid
+
+  conversationId String @db.Uuid
+  userId         String @db.Uuid
+
+  role MemberRole @default(MEMBER)
+
+  joinedAt   DateTime  @default(now()) @db.Timestamptz(6)
+  leftAt     DateTime? @db.Timestamptz(6)
+  mutedUntil DateTime? @db.Timestamptz(6)
+
+  lastReadMessageId String? @db.Uuid
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  lastReadMessage Message? @relation("LastReadMessage", fields: [lastReadMessageId], references: [id], onDelete: SetNull)
+
+  @@unique([conversationId, userId])
+  @@index([userId])
+  @@index([conversationId])
+  @@map("conversation_members")
+}

@@ -1,0 +1,33 @@
+model Message {
+  id String @id @default(uuid()) @db.Uuid
+
+  conversationId String @db.Uuid
+  senderId       String @db.Uuid
+
+  type    MessageType @default(TEXT)
+  content String?
+
+  replyToMessageId String? @db.Uuid
+
+  createdAt DateTime  @default(now()) @db.Timestamptz(6)
+  editedAt  DateTime? @db.Timestamptz(6)
+  deletedAt DateTime? @db.Timestamptz(6)
+
+  conversation      Conversation        @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  sender            User                @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  replyToMessage    Message?            @relation("MessageReplies", fields: [replyToMessageId], references: [id], onDelete: SetNull)
+
+  replies Message[] @relation("MessageReplies")
+
+  reactions   Reaction[]
+  attachments MessageAttachment[]
+
+  lastReadBy ConversationMember[] @relation("LastReadMessage")
+
+  @@index([conversationId, createdAt])
+  @@index([senderId])
+  @@index([replyToMessageId])
+  @@map("messages")
+}
