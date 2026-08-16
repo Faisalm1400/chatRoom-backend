@@ -1,28 +1,30 @@
 import { Request, Response, NextFunction } from "express";
-import { ZodType } from "zod";
+import { ZodSchema } from "zod";
 
-export const validate = (schema: ZodType) => {
+type ValidationTarget = "body" | "query" | "params";
+
+export const validate = (
+  schema: ZodSchema,
+  target: ValidationTarget = "body",
+) => {
   return (
     req: Request,
     res: Response,
-    next: NextFunction
+    next: NextFunction,
   ): void => {
-    const result = schema.safeParse(req.body);
+    const result = schema.safeParse(req[target]);
 
     if (!result.success) {
       res.status(400).json({
         success: false,
         message: "Validation failed",
-        errors: result.error.issues.map((issue) => ({
-          field: issue.path.join("."),
-          message: issue.message,
-        })),
+        errors: result.error.issues,
       });
 
       return;
     }
 
-    req.body = result.data;
+    res.locals.validated = result.data;
 
     next();
   };
