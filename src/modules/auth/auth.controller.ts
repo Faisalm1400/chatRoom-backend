@@ -98,6 +98,30 @@ export class AuthController {
     }
   }
 
+  async logoutDevices(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const { sessionIds } = res.locals.validated;
+
+    const result =
+      await authService.logoutDevices(
+        req.user!.id,
+        sessionIds,
+      );
+
+    res.status(200).json({
+      success: true,
+      message: "Selected devices logged out successfully",
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
   /**
    * POST /api/v1/auth/logout-all
    */

@@ -53,3 +53,9 @@ export const logoutSchema = z.object({
     .string()
     .min(1, "Refresh token is required"),
 });
+
+export const logoutDevicesSchema = z.object({
+  sessionIds: z
+    .array(z.string().uuid())
+    .min(1, "At least one session ID is required"),
+});

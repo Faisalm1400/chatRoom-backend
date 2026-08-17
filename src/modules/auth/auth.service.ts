@@ -167,6 +167,22 @@ export class AuthService {
     });
   }
 
+  async logoutDevices(userId: string, sessionIds: string[]) {
+    const result = await prisma.userSession.deleteMany({
+      where: {
+        id: {
+          in: sessionIds,
+        },
+        userId,
+      },
+    });
+
+    return {
+      revokedCount: result.count,
+      sessionIds,
+    };
+  }
+
   /**
    * Logout from all devices
    */

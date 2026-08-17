@@ -6,8 +6,8 @@ import {
   loginSchema,
   refreshTokenSchema,
   logoutSchema,
+  logoutDevicesSchema,
 } from "./auth.validation";
-
 
 import { validate } from "../../middlewares/validate.middleware";
 import { authMiddleware } from "../../middlewares/auth.middleware";
@@ -22,7 +22,7 @@ const authController = new AuthController();
 router.post(
   "/register",
   validate(registerSchema),
-  authController.register.bind(authController)
+  authController.register.bind(authController),
 );
 
 /**
@@ -31,7 +31,7 @@ router.post(
 router.post(
   "/login",
   validate(loginSchema),
-  authController.login.bind(authController)
+  authController.login.bind(authController),
 );
 
 /**
@@ -40,7 +40,7 @@ router.post(
 router.post(
   "/refresh",
   validate(refreshTokenSchema),
-  authController.refreshToken.bind(authController)
+  authController.refreshToken.bind(authController),
 );
 
 /**
@@ -50,7 +50,14 @@ router.post(
   "/logout",
   authMiddleware,
   validate(logoutSchema),
-  authController.logout.bind(authController)
+  authController.logout.bind(authController),
+);
+
+router.post(
+  "/logout-devices",
+  authMiddleware,
+  validate(logoutDevicesSchema),
+  authController.logoutDevices.bind(authController),
 );
 
 /**
@@ -59,16 +66,12 @@ router.post(
 router.post(
   "/logout-all",
   authMiddleware,
-  authController.logoutAll.bind(authController)
+  authController.logoutAll.bind(authController),
 );
 
 /**
  * GET /auth/me
  */
-router.get(
-  "/me",
-  authMiddleware,
-  authController.me.bind(authController)
-);
+router.get("/me", authMiddleware, authController.me.bind(authController));
 
 export const authRoutes = router;
