@@ -113,7 +113,7 @@ export class AuthService {
   }
 
   /**
-   * Refresh access token
+   * Refresh access token + rotate refresh token
    */
   async refreshToken(refreshToken: string) {
     if (!refreshToken) {
@@ -142,10 +142,38 @@ export class AuthService {
       throw new Error("Account is not active");
     }
 
+    /**
+     * Generate new access token
+     */
     const accessToken = this.generateAccessToken(session.user.id);
+
+    /**
+     * Generate new refresh token
+     */
+    const newRefreshToken = this.generateRefreshToken();
+
+    /**
+     * Hash new refresh token before storing it
+     */
+    const newRefreshTokenHash = this.hashToken(newRefreshToken);
+
+    /**
+     * Rotate refresh token in the same session.
+     *
+     * The old refresh token is now invalid.
+     */
+    await prisma.userSession.update({
+      where: {
+        id: session.id,
+      },
+      data: {
+        refreshTokenHash: newRefreshTokenHash,
+      },
+    });
 
     return {
       accessToken,
+      refreshToken: newRefreshToken,
     };
   }
 
