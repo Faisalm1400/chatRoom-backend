@@ -1,13 +1,8 @@
-import {
-  Request,
-  Response,
-  NextFunction,
-} from "express";
+import { Request, Response, NextFunction } from "express";
 
 import { ConversationService } from "./conversations.service";
 
-const conversationService =
-  new ConversationService();
+const conversationService = new ConversationService();
 
 export class ConversationController {
   /**
@@ -19,16 +14,14 @@ export class ConversationController {
     next: NextFunction,
   ): Promise<void> {
     try {
-      const conversation =
-        await conversationService.createConversation(
-          req.user!.id,
-          res.locals.validated,
-        );
+      const conversation = await conversationService.createConversation(
+        req.user!.id,
+        res.locals.validated,
+      );
 
       res.status(201).json({
         success: true,
-        message:
-          "Conversation created successfully",
+        message: "Conversation created successfully",
         data: conversation,
       });
     } catch (error) {
@@ -45,10 +38,9 @@ export class ConversationController {
     next: NextFunction,
   ): Promise<void> {
     try {
-      const conversations =
-        await conversationService.getMyConversations(
-          req.user!.id,
-        );
+      const conversations = await conversationService.getMyConversations(
+        req.user!.id,
+      );
 
       res.status(200).json({
         success: true,
@@ -68,20 +60,16 @@ export class ConversationController {
     next: NextFunction,
   ): Promise<void> {
     try {
-      const conversationId =
-        req.params.conversationId;
+      const conversationId = req.params.conversationId;
 
       if (typeof conversationId !== "string") {
-        throw new Error(
-          "Invalid conversation ID",
-        );
+        throw new Error("Invalid conversation ID");
       }
 
-      const conversation =
-        await conversationService.getConversation(
-          req.user!.id,
-          conversationId,
-        );
+      const conversation = await conversationService.getConversation(
+        req.user!.id,
+        conversationId,
+      );
 
       res.status(200).json({
         success: true,
@@ -101,32 +89,60 @@ export class ConversationController {
     next: NextFunction,
   ): Promise<void> {
     try {
-      const conversationId =
-        req.params.conversationId;
+      const conversationId = req.params.conversationId;
 
       if (typeof conversationId !== "string") {
-        throw new Error(
-          "Invalid conversation ID",
-        );
+        throw new Error("Invalid conversation ID");
       }
 
-      const conversation =
-        await conversationService.updateConversation(
-          req.user!.id,
-          conversationId,
-          res.locals.validated,
-        );
+      const conversation = await conversationService.updateConversation(
+        req.user!.id,
+        conversationId,
+        res.locals.validated,
+      );
 
       res.status(200).json({
         success: true,
-        message:
-          "Conversation updated successfully",
+        message: "Conversation updated successfully",
         data: conversation,
       });
     } catch (error) {
       next(error);
     }
   }
+
+async updateDeleteAfterReadMinutes(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const conversationId =
+      req.params.conversationId;
+
+    if (typeof conversationId !== "string") {
+      throw new Error("Invalid conversation ID");
+    }
+
+    const { minutes } = res.locals.validated;
+
+    const conversation =
+      await conversationService.updateDeleteAfterReadMinutes(
+        req.user!.id,
+        conversationId,
+        minutes,
+      );
+
+    res.status(200).json({
+      success: true,
+      message:
+        "Message delete timer updated successfully",
+      data: conversation,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
 
   /**
    * POST /api/v1/conversations/:conversationId/members
@@ -137,21 +153,17 @@ export class ConversationController {
     next: NextFunction,
   ): Promise<void> {
     try {
-      const conversationId =
-        req.params.conversationId;
+      const conversationId = req.params.conversationId;
 
       if (typeof conversationId !== "string") {
-        throw new Error(
-          "Invalid conversation ID",
-        );
+        throw new Error("Invalid conversation ID");
       }
 
-      const member =
-        await conversationService.addMember(
-          req.user!.id,
-          conversationId,
-          res.locals.validated,
-        );
+      const member = await conversationService.addMember(
+        req.user!.id,
+        conversationId,
+        res.locals.validated,
+      );
 
       res.status(201).json({
         success: true,
@@ -172,27 +184,19 @@ export class ConversationController {
     next: NextFunction,
   ): Promise<void> {
     try {
-      const conversationId =
-        req.params.conversationId;
+      const conversationId = req.params.conversationId;
 
-      const memberId =
-        req.params.userId;
+      const memberId = req.params.userId;
 
-      if (
-        typeof conversationId !== "string" ||
-        typeof memberId !== "string"
-      ) {
-        throw new Error(
-          "Invalid conversation ID or user ID",
-        );
+      if (typeof conversationId !== "string" || typeof memberId !== "string") {
+        throw new Error("Invalid conversation ID or user ID");
       }
 
-      const result =
-        await conversationService.removeMember(
-          req.user!.id,
-          conversationId,
-          memberId,
-        );
+      const result = await conversationService.removeMember(
+        req.user!.id,
+        conversationId,
+        memberId,
+      );
 
       res.status(200).json({
         success: true,
@@ -213,25 +217,20 @@ export class ConversationController {
     next: NextFunction,
   ): Promise<void> {
     try {
-      const conversationId =
-        req.params.conversationId;
+      const conversationId = req.params.conversationId;
 
       if (typeof conversationId !== "string") {
-        throw new Error(
-          "Invalid conversation ID",
-        );
+        throw new Error("Invalid conversation ID");
       }
 
-      const result =
-        await conversationService.leaveConversation(
-          req.user!.id,
-          conversationId,
-        );
+      const result = await conversationService.leaveConversation(
+        req.user!.id,
+        conversationId,
+      );
 
       res.status(200).json({
         success: true,
-        message:
-          "You left the conversation successfully",
+        message: "You left the conversation successfully",
         data: result,
       });
     } catch (error) {
@@ -248,25 +247,20 @@ export class ConversationController {
     next: NextFunction,
   ): Promise<void> {
     try {
-      const conversationId =
-        req.params.conversationId;
+      const conversationId = req.params.conversationId;
 
       if (typeof conversationId !== "string") {
-        throw new Error(
-          "Invalid conversation ID",
-        );
+        throw new Error("Invalid conversation ID");
       }
 
-      const result =
-        await conversationService.deleteConversation(
-          req.user!.id,
-          conversationId,
-        );
+      const result = await conversationService.deleteConversation(
+        req.user!.id,
+        conversationId,
+      );
 
       res.status(200).json({
         success: true,
-        message:
-          "Conversation deleted successfully",
+        message: "Conversation deleted successfully",
         data: result,
       });
     } catch (error) {

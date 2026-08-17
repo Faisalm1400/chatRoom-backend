@@ -119,3 +119,18 @@ export const updateConversationSchema =
         "At least one field is required",
     },
   );
+
+  export const updateDeleteAfterReadMinutesSchema =
+  z.object({
+    minutes: z
+      .number()
+      .int()
+      .refine(
+        (value) =>
+          [5, 10, 30, 60, 300, 1440].includes(value),
+        {
+          message:
+            "Allowed values: 5, 10, 30, 60, 300, 1440 minutes",
+        },
+      ),
+  });

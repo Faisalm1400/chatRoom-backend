@@ -10,34 +10,20 @@ export class ConversationService {
   /**
    * Create a direct or group conversation
    */
-  async createConversation(
-    userId: string,
-    input: CreateConversationInput,
-  ) {
+  async createConversation(userId: string, input: CreateConversationInput) {
     if (input.type === "DIRECT") {
-      return this.createDirectConversation(
-        userId,
-        input.userId,
-      );
+      return this.createDirectConversation(userId, input.userId);
     }
 
-    return this.createGroupConversation(
-      userId,
-      input,
-    );
+    return this.createGroupConversation(userId, input);
   }
 
   /**
    * Create direct conversation
    */
-  private async createDirectConversation(
-    userId: string,
-    otherUserId: string,
-  ) {
+  private async createDirectConversation(userId: string, otherUserId: string) {
     if (userId === otherUserId) {
-      throw new Error(
-        "You cannot create a conversation with yourself",
-      );
+      throw new Error("You cannot create a conversation with yourself");
     }
 
     const otherUser = await prisma.user.findUnique({
@@ -55,41 +41,40 @@ export class ConversationService {
     }
 
     // Check whether direct conversation already exists
-    const existingConversation =
-      await prisma.conversation.findFirst({
-        where: {
-          type: "DIRECT",
+    const existingConversation = await prisma.conversation.findFirst({
+      where: {
+        type: "DIRECT",
 
-          AND: [
-            {
-              members: {
-                some: {
-                  userId,
-                },
+        AND: [
+          {
+            members: {
+              some: {
+                userId,
               },
             },
-            {
-              members: {
-                some: {
-                  userId: otherUserId,
-                },
+          },
+          {
+            members: {
+              some: {
+                userId: otherUserId,
               },
             },
-          ],
-        },
+          },
+        ],
+      },
 
-        include: {
-          members: {
-            include: {
-              user: {
-                include: {
-                  profile: true,
-                },
+      include: {
+        members: {
+          include: {
+            user: {
+              include: {
+                profile: true,
               },
             },
           },
         },
-      });
+      },
+    });
 
     if (existingConversation) {
       return existingConversation;
@@ -132,17 +117,9 @@ export class ConversationService {
    */
   private async createGroupConversation(
     userId: string,
-    input: Extract<
-      CreateConversationInput,
-      { type: "GROUP" }
-    >,
+    input: Extract<CreateConversationInput, { type: "GROUP" }>,
   ) {
-    const memberIds = [
-      ...new Set([
-        userId,
-        ...input.memberIds,
-      ]),
-    ];
+    const memberIds = [...new Set([userId, ...input.memberIds])];
 
     const users = await prisma.user.findMany({
       where: {
@@ -158,9 +135,7 @@ export class ConversationService {
     });
 
     if (users.length !== memberIds.length) {
-      throw new Error(
-        "One or more users were not found",
-      );
+      throw new Error("One or more users were not found");
     }
 
     return prisma.conversation.create({
@@ -169,8 +144,7 @@ export class ConversationService {
 
         name: input.name,
 
-        avatarUrl:
-          input.avatarUrl ?? null,
+        avatarUrl: input.avatarUrl ?? null,
 
         createdBy: userId,
 
@@ -178,10 +152,7 @@ export class ConversationService {
           create: memberIds.map((memberId) => ({
             userId: memberId,
 
-            role:
-              memberId === userId
-                ? "ADMIN"
-                : "MEMBER",
+            role: memberId === userId ? "ADMIN" : "MEMBER",
           })),
         },
       },
@@ -234,39 +205,33 @@ export class ConversationService {
   /**
    * Get conversation by ID
    */
-  async getConversation(
-    userId: string,
-    conversationId: string,
-  ) {
-    const conversation =
-      await prisma.conversation.findFirst({
-        where: {
-          id: conversationId,
+  async getConversation(userId: string, conversationId: string) {
+    const conversation = await prisma.conversation.findFirst({
+      where: {
+        id: conversationId,
 
-          members: {
-            some: {
-              userId,
-            },
+        members: {
+          some: {
+            userId,
           },
         },
+      },
 
-        include: {
-          members: {
-            include: {
-              user: {
-                include: {
-                  profile: true,
-                },
+      include: {
+        members: {
+          include: {
+            user: {
+              include: {
+                profile: true,
               },
             },
           },
         },
-      });
+      },
+    });
 
     if (!conversation) {
-      throw new Error(
-        "Conversation not found",
-      );
+      throw new Error("Conversation not found");
     }
 
     return conversation;
@@ -280,26 +245,23 @@ export class ConversationService {
     conversationId: string,
     input: UpdateConversationInput,
   ) {
-    const conversation =
-      await prisma.conversation.findFirst({
-        where: {
-          id: conversationId,
+    const conversation = await prisma.conversation.findFirst({
+      where: {
+        id: conversationId,
 
-          type: "GROUP",
+        type: "GROUP",
 
-          members: {
-            some: {
-              userId,
-              role: "ADMIN",
-            },
+        members: {
+          some: {
+            userId,
+            role: "ADMIN",
           },
         },
-      });
+      },
+    });
 
     if (!conversation) {
-      throw new Error(
-        "Conversation not found or you are not an admin",
-      );
+      throw new Error("Conversation not found or you are not an admin");
     }
 
     return prisma.conversation.update({
@@ -331,6 +293,46 @@ export class ConversationService {
     });
   }
 
+  async updateDeleteAfterReadMinutes(
+    userId: string,
+    conversationId: string,
+    minutes: number,
+  ) {
+    const allowedValues = [5, 10, 30, 60, 300, 1440];
+
+    if (!allowedValues.includes(minutes)) {
+      throw new Error(
+        "Invalid delete timer. Allowed values: 5, 10, 30, 60, 300, 1440 minutes",
+      );
+    }
+
+    const conversation = await prisma.conversation.findFirst({
+      where: {
+        id: conversationId,
+
+        members: {
+          some: {
+            userId,
+          },
+        },
+      },
+    });
+
+    if (!conversation) {
+      throw new Error("Conversation not found");
+    }
+
+    return prisma.conversation.update({
+      where: {
+        id: conversationId,
+      },
+
+      data: {
+        deleteAfterReadMinutes: minutes,
+      },
+    });
+  }
+
   /**
    * Add member to group
    */
@@ -339,26 +341,23 @@ export class ConversationService {
     conversationId: string,
     input: AddConversationMemberInput,
   ) {
-    const conversation =
-      await prisma.conversation.findFirst({
-        where: {
-          id: conversationId,
+    const conversation = await prisma.conversation.findFirst({
+      where: {
+        id: conversationId,
 
-          type: "GROUP",
+        type: "GROUP",
 
-          members: {
-            some: {
-              userId,
-              role: "ADMIN",
-            },
+        members: {
+          some: {
+            userId,
+            role: "ADMIN",
           },
         },
-      });
+      },
+    });
 
     if (!conversation) {
-      throw new Error(
-        "Conversation not found or you are not an admin",
-      );
+      throw new Error("Conversation not found or you are not an admin");
     }
 
     const member = await prisma.user.findUnique({
@@ -375,20 +374,17 @@ export class ConversationService {
       throw new Error("User is not active");
     }
 
-    const existingMember =
-      await prisma.conversationMember.findUnique({
-        where: {
-          conversationId_userId: {
-            conversationId,
-            userId: input.userId,
-          },
+    const existingMember = await prisma.conversationMember.findUnique({
+      where: {
+        conversationId_userId: {
+          conversationId,
+          userId: input.userId,
         },
-      });
+      },
+    });
 
     if (existingMember) {
-      throw new Error(
-        "User is already a member",
-      );
+      throw new Error("User is already a member");
     }
 
     return prisma.conversationMember.create({
@@ -411,53 +407,41 @@ export class ConversationService {
   /**
    * Remove member from group
    */
-  async removeMember(
-    userId: string,
-    conversationId: string,
-    memberId: string,
-  ) {
-    const conversation =
-      await prisma.conversation.findFirst({
-        where: {
-          id: conversationId,
+  async removeMember(userId: string, conversationId: string, memberId: string) {
+    const conversation = await prisma.conversation.findFirst({
+      where: {
+        id: conversationId,
 
-          type: "GROUP",
+        type: "GROUP",
 
-          members: {
-            some: {
-              userId,
-              role: "ADMIN",
-            },
+        members: {
+          some: {
+            userId,
+            role: "ADMIN",
           },
         },
-      });
+      },
+    });
 
     if (!conversation) {
-      throw new Error(
-        "Conversation not found or you are not an admin",
-      );
+      throw new Error("Conversation not found or you are not an admin");
     }
 
     if (userId === memberId) {
-      throw new Error(
-        "You cannot remove yourself. Use leave instead.",
-      );
+      throw new Error("You cannot remove yourself. Use leave instead.");
     }
 
-    const member =
-      await prisma.conversationMember.findUnique({
-        where: {
-          conversationId_userId: {
-            conversationId,
-            userId: memberId,
-          },
+    const member = await prisma.conversationMember.findUnique({
+      where: {
+        conversationId_userId: {
+          conversationId,
+          userId: memberId,
         },
-      });
+      },
+    });
 
     if (!member) {
-      throw new Error(
-        "User is not a member of this conversation",
-      );
+      throw new Error("User is not a member of this conversation");
     }
 
     await prisma.conversationMember.delete({
@@ -478,45 +462,36 @@ export class ConversationService {
   /**
    * Leave group
    */
-  async leaveConversation(
-    userId: string,
-    conversationId: string,
-  ) {
-    const conversation =
-      await prisma.conversation.findFirst({
-        where: {
-          id: conversationId,
+  async leaveConversation(userId: string, conversationId: string) {
+    const conversation = await prisma.conversation.findFirst({
+      where: {
+        id: conversationId,
 
-          type: "GROUP",
+        type: "GROUP",
 
-          members: {
-            some: {
-              userId,
-            },
-          },
-        },
-      });
-
-    if (!conversation) {
-      throw new Error(
-        "Conversation not found",
-      );
-    }
-
-    const member =
-      await prisma.conversationMember.findUnique({
-        where: {
-          conversationId_userId: {
-            conversationId,
+        members: {
+          some: {
             userId,
           },
         },
-      });
+      },
+    });
+
+    if (!conversation) {
+      throw new Error("Conversation not found");
+    }
+
+    const member = await prisma.conversationMember.findUnique({
+      where: {
+        conversationId_userId: {
+          conversationId,
+          userId,
+        },
+      },
+    });
 
     if (!member) {
-      throw new Error(
-        "You are not a member of this conversation",
-      );
+      throw new Error("You are not a member of this conversation");
     }
 
     await prisma.conversationMember.delete({
@@ -537,30 +512,24 @@ export class ConversationService {
   /**
    * Delete conversation
    */
-  async deleteConversation(
-    userId: string,
-    conversationId: string,
-  ) {
-    const conversation =
-      await prisma.conversation.findFirst({
-        where: {
-          id: conversationId,
+  async deleteConversation(userId: string, conversationId: string) {
+    const conversation = await prisma.conversation.findFirst({
+      where: {
+        id: conversationId,
 
-          type: "GROUP",
+        type: "GROUP",
 
-          members: {
-            some: {
-              userId,
-              role: "ADMIN",
-            },
+        members: {
+          some: {
+            userId,
+            role: "ADMIN",
           },
         },
-      });
+      },
+    });
 
     if (!conversation) {
-      throw new Error(
-        "Conversation not found or you are not an admin",
-      );
+      throw new Error("Conversation not found or you are not an admin");
     }
 
     await prisma.conversation.delete({

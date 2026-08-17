@@ -4,6 +4,7 @@ import {
   createConversationSchema,
   addConversationMemberSchema,
   updateConversationSchema,
+  updateDeleteAfterReadMinutesSchema,
 } from "./conversations.validation";
 
 import {
@@ -57,6 +58,17 @@ router.get(
 router.get(
   "/:conversationId",
   conversationController.getConversation.bind(
+    conversationController,
+  ),
+);
+
+router.patch(
+  "/:conversationId/delete-timer",
+  validate(
+    updateDeleteAfterReadMinutesSchema,
+    "body",
+  ),
+  conversationController.updateDeleteAfterReadMinutes.bind(
     conversationController,
   ),
 );

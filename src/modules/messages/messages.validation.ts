@@ -9,10 +9,7 @@ const attachmentSchema = z.object({
     .min(1, "File name is required")
     .max(255, "File name is too long"),
 
-  mimeType: z
-    .string()
-    .trim()
-    .min(1, "MIME type is required"),
+  mimeType: z.string().trim().min(1, "MIME type is required"),
 
   size: z
     .number()

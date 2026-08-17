@@ -6,11 +6,9 @@ import {
 
 import { MessageService } from "./messages.service";
 
-const messageService =
-  new MessageService();
+const messageService = new MessageService();
 
 export class MessageController {
-
   /**
    * POST /conversations/:conversationId/messages
    */
@@ -20,31 +18,23 @@ export class MessageController {
     next: NextFunction,
   ): Promise<void> {
     try {
+      const conversationId = req.params.conversationId;
 
-      const conversationId =
-        req.params.conversationId;
-
-      if (
-        typeof conversationId !== "string"
-      ) {
-        throw new Error(
-          "Invalid conversation ID",
-        );
+      if (typeof conversationId !== "string") {
+        throw new Error("Invalid conversation ID");
       }
 
-      const message =
-        await messageService.sendMessage(
-          req.user!.id,
-          conversationId,
-          res.locals.validated,
-        );
+      const message = await messageService.sendMessage(
+        req.user!.id,
+        conversationId,
+        res.locals.validated,
+      );
 
       res.status(201).json({
         success: true,
         message: "Message sent successfully",
         data: message,
       });
-
     } catch (error) {
       next(error);
     }
@@ -59,29 +49,61 @@ export class MessageController {
     next: NextFunction,
   ): Promise<void> {
     try {
+      const conversationId = req.params.conversationId;
 
-      const conversationId =
-        req.params.conversationId;
-
-      if (
-        typeof conversationId !== "string"
-      ) {
-        throw new Error(
-          "Invalid conversation ID",
-        );
+      if (typeof conversationId !== "string") {
+        throw new Error("Invalid conversation ID");
       }
 
-      const messages =
-        await messageService.getMessages(
-          req.user!.id,
-          conversationId,
-        );
+      const messages = await messageService.getMessages(
+        req.user!.id,
+        conversationId,
+      );
 
       res.status(200).json({
         success: true,
         data: messages,
       });
+    } catch (error) {
+      next(error);
+    }
+  }
 
+  /**
+   * POST /messages/:messageId/read
+   *
+   * Marks a message as read.
+   *
+   * Body:
+   * {
+   *   "readAfterMinutes": 5
+   * }
+   *
+   * Body can also be empty.
+   */
+  async markMessageAsRead(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> {
+    try {
+      const messageId = req.params.messageId;
+
+      if (typeof messageId !== "string") {
+        throw new Error("Invalid message ID");
+      }
+
+      const result =
+        await messageService.markMessageAsRead(
+          req.user!.id,
+          messageId
+        );
+
+      res.status(200).json({
+        success: true,
+        message: "Message marked as read",
+        data: result,
+      });
     } catch (error) {
       next(error);
     }
@@ -96,16 +118,10 @@ export class MessageController {
     next: NextFunction,
   ): Promise<void> {
     try {
+      const messageId = req.params.messageId;
 
-      const messageId =
-        req.params.messageId;
-
-      if (
-        typeof messageId !== "string"
-      ) {
-        throw new Error(
-          "Invalid message ID",
-        );
+      if (typeof messageId !== "string") {
+        throw new Error("Invalid message ID");
       }
 
       const message =
@@ -120,7 +136,6 @@ export class MessageController {
         message: "Message updated successfully",
         data: message,
       });
-
     } catch (error) {
       next(error);
     }
@@ -135,16 +150,10 @@ export class MessageController {
     next: NextFunction,
   ): Promise<void> {
     try {
+      const messageId = req.params.messageId;
 
-      const messageId =
-        req.params.messageId;
-
-      if (
-        typeof messageId !== "string"
-      ) {
-        throw new Error(
-          "Invalid message ID",
-        );
+      if (typeof messageId !== "string") {
+        throw new Error("Invalid message ID");
       }
 
       const message =
@@ -158,7 +167,6 @@ export class MessageController {
         message: "Message deleted successfully",
         data: message,
       });
-
     } catch (error) {
       next(error);
     }

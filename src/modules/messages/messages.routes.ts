@@ -7,17 +7,14 @@ import {
   conversationMessageParamsSchema,
 } from "./messages.validation";
 
-import {
-  MessageController,
-} from "./messages.controller";
+import { MessageController } from "./messages.controller";
 
 import { authMiddleware } from "../../middlewares/auth.middleware";
 import { validate } from "../../middlewares/validate.middleware";
 
 const router = Router();
 
-const messageController =
-  new MessageController();
+const messageController = new MessageController();
 
 router.use(authMiddleware);
 
@@ -28,13 +25,8 @@ router.use(authMiddleware);
  */
 router.get(
   "/conversations/:conversationId",
-  validate(
-    conversationMessageParamsSchema,
-    "params",
-  ),
-  messageController.getMessages.bind(
-    messageController,
-  ),
+  validate(conversationMessageParamsSchema, "params"),
+  messageController.getMessages.bind(messageController),
 );
 
 /**
@@ -44,17 +36,15 @@ router.get(
  */
 router.post(
   "/conversations/:conversationId",
-  validate(
-    conversationMessageParamsSchema,
-    "params",
-  ),
-  validate(
-    sendMessageSchema,
-    "body",
-  ),
-  messageController.sendMessage.bind(
-    messageController,
-  ),
+  validate(conversationMessageParamsSchema, "params"),
+  validate(sendMessageSchema, "body"),
+  messageController.sendMessage.bind(messageController),
+);
+
+router.post(
+  "/:messageId/read",
+  validate(messageIdSchema, "params"),
+  messageController.markMessageAsRead.bind(messageController),
 );
 
 /**
@@ -64,17 +54,9 @@ router.post(
  */
 router.patch(
   "/:messageId",
-  validate(
-    messageIdSchema,
-    "params",
-  ),
-  validate(
-    updateMessageSchema,
-    "body",
-  ),
-  messageController.updateMessage.bind(
-    messageController,
-  ),
+  validate(messageIdSchema, "params"),
+  validate(updateMessageSchema, "body"),
+  messageController.updateMessage.bind(messageController),
 );
 
 /**
@@ -84,13 +66,8 @@ router.patch(
  */
 router.delete(
   "/:messageId",
-  validate(
-    messageIdSchema,
-    "params",
-  ),
-  messageController.deleteMessage.bind(
-    messageController,
-  ),
+  validate(messageIdSchema, "params"),
+  messageController.deleteMessage.bind(messageController),
 );
 
 export const messageRouter = router;
