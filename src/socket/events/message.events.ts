@@ -1,0 +1,192 @@
+import { Server, Socket } from "socket.io";
+
+import { MessageService } from "../../modules/messages/messages.service";
+
+const messageService = new MessageService();
+
+export function registerMessageEvents(io: Server, socket: Socket) {
+  //    * message:send
+
+  socket.on("message:send", async (data, callback) => {
+    try {
+      const userId = socket.data.userId;
+
+      const { conversationId, ...messageInput } = data ?? {};
+
+      if (!conversationId) {
+        return callback?.({
+          success: false,
+          message: "Conversation ID is required",
+        });
+      }
+
+      const message = await messageService.sendMessage(
+        userId,
+        conversationId,
+        messageInput,
+      );
+
+      /**
+       * Send new message to everyone
+       * inside the conversation room.
+       */
+      io.to(`conversation:${conversationId}`).emit("message:new", message);
+
+      /**
+       * Acknowledge sender.
+       */
+      callback?.({
+        success: true,
+        data: message,
+      });
+    } catch (error) {
+      console.error("message:send error:", error);
+
+      callback?.({
+        success: false,
+        message:
+          error instanceof Error ? error.message : "Failed to send message",
+      });
+    }
+  });
+
+  // message:read
+  socket.on("message:read", async (data, callback) => {
+    try {
+      const userId = socket.data.userId;
+
+      const { conversationId, messageId } = data ?? {};
+
+      if (!conversationId) {
+        return callback?.({
+          success: false,
+          message: "Conversation ID is required",
+        });
+      }
+
+      if (!messageId) {
+        return callback?.({
+          success: false,
+          message: "Message ID is required",
+        });
+      }
+
+      const result = await messageService.markMessageAsRead(userId, messageId);
+
+      /**
+       * Notify everyone in the conversation
+       * that the message read state changed.
+       */
+      io.to(`conversation:${conversationId}`).emit("message:read:update", {
+        conversationId,
+        messageId,
+        data: result,
+      });
+
+      callback?.({
+        success: true,
+        data: result,
+      });
+    } catch (error) {
+      console.error("message:read error:", error);
+
+      callback?.({
+        success: false,
+        message:
+          error instanceof Error
+            ? error.message
+            : "Failed to mark message as read",
+      });
+    }
+  });
+
+  // message:update
+  socket.on("message:update", async (data, callback) => {
+    try {
+      const userId = socket.data.userId;
+
+      const { conversationId, messageId, ...messageInput } = data ?? {};
+
+      if (!conversationId) {
+        return callback?.({
+          success: false,
+          message: "Conversation ID is required",
+        });
+      }
+
+      if (!messageId) {
+        return callback?.({
+          success: false,
+          message: "Message ID is required",
+        });
+      }
+
+      const message = await messageService.updateMessage(
+        userId,
+        messageId,
+        messageInput,
+      );
+
+      /**
+       * Notify everyone in the conversation.
+       */
+      io.to(`conversation:${conversationId}`).emit("message:updated", message);
+
+      callback?.({
+        success: true,
+        data: message,
+      });
+    } catch (error) {
+      console.error("message:update error:", error);
+
+      callback?.({
+        success: false,
+        message:
+          error instanceof Error ? error.message : "Failed to update message",
+      });
+    }
+  });
+
+  // message:delete
+  socket.on("message:delete", async (data, callback) => {
+    try {
+      const userId = socket.data.userId;
+
+      const { conversationId, messageId } = data ?? {};
+
+      if (!conversationId) {
+        return callback?.({
+          success: false,
+          message: "Conversation ID is required",
+        });
+      }
+
+      if (!messageId) {
+        return callback?.({
+          success: false,
+          message: "Message ID is required",
+        });
+      }
+
+      const message = await messageService.deleteMessage(userId, messageId);
+
+      /**
+       * Notify everyone in the conversation.
+       */
+      io.to(`conversation:${conversationId}`).emit("message:deleted", message);
+
+      callback?.({
+        success: true,
+        data: message,
+      });
+    } catch (error) {
+      console.error("message:delete error:", error);
+
+      callback?.({
+        success: false,
+        message:
+          error instanceof Error ? error.message : "Failed to delete message",
+      });
+    }
+  });
+}
