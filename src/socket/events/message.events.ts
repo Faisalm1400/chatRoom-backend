@@ -71,21 +71,27 @@ export function registerMessageEvents(io: Server, socket: Socket) {
         });
       }
 
-      const result = await messageService.markMessageAsRead(userId, messageId);
+      const result = await messageService.markMessageAsRead(
+        userId,
+        messageId,
+        conversationId,
+      );
 
       /**
-       * Notify everyone in the conversation
-       * that the message read state changed.
+       * IMPORTANT:
+       *
+       * Use the conversationId returned by
+       * the service/message, not blindly trust
+       * the client's conversationId.
        */
-      io.to(`conversation:${conversationId}`).emit("message:read:update", {
-        conversationId,
-        messageId,
-        data: result,
-      });
+      io.to(`conversation:${result.conversationId}`).emit(
+        "message:read:update",
+        result,
+      );
 
       callback?.({
         success: true,
-        data: result,
+        data: result.data,
       });
     } catch (error) {
       console.error("message:read error:", error);

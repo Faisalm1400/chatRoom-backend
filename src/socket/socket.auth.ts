@@ -11,7 +11,7 @@ export const authenticateSocket = (
   next: (err?: Error) => void,
 ) => {
   try {
-    const token = socket.handshake.auth?.token;
+    const token = socket.handshake.auth?.token || socket.handshake.headers?.authorization?.split(" ")[1];
 
     console.log(
       "Socket token:",

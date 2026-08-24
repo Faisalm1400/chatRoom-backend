@@ -63,18 +63,13 @@ export function registerConversationEvents(io: Server, socket: Socket) {
         data,
       );
 
-      /**
-       * Join creator to conversation room
-       */
-      socket.join(`conversation:${conversation.id}`);
+      const memberUserIds = conversation.members.map((member) => member.userId);
 
-      /**
-       * Notify conversation members
-       */
-      io.to(`conversation:${conversation.id}`).emit(
-        "conversation:new",
-        conversation,
-      );
+      for (const memberUserId of memberUserIds) {
+        io.to(`user:${memberUserId}`).emit("conversation:new", conversation);
+      }
+
+      socket.join(`conversation:${conversation.id}`);
 
       callback?.({
         success: true,
@@ -255,12 +250,10 @@ export function registerConversationEvents(io: Server, socket: Socket) {
       /**
        * Notify remaining members
        */
-      io.to(`conversation:${conversationId}`).emit("conversation:left", result);
+      socket
+        .to(`conversation:${conversationId}`)
+        .emit("conversation:left", result);
 
-      /**
-       * Remove current socket
-       * from conversation room
-       */
       socket.leave(`conversation:${conversationId}`);
 
       callback?.({
@@ -276,6 +269,40 @@ export function registerConversationEvents(io: Server, socket: Socket) {
           error instanceof Error
             ? error.message
             : "Failed to leave conversation",
+      });
+    }
+  });
+
+  socket.on("conversation:room:leave", (data, callback) => {
+    try {
+      const { conversationId } = data;
+
+      if (!conversationId) {
+        return callback?.({
+          success: false,
+          message: "Conversation ID is required",
+        });
+      }
+
+      socket.leave(`conversation:${conversationId}`);
+
+      console.log(
+        `User ${userId} left socket room conversation:${conversationId}`,
+      );
+
+      callback?.({
+        success: true,
+        conversationId,
+      });
+    } catch (error) {
+      console.error("conversation:room:leave error:", error);
+
+      callback?.({
+        success: false,
+        message:
+          error instanceof Error
+            ? error.message
+            : "Failed to leave conversation room",
       });
     }
   });

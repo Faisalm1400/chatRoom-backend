@@ -171,7 +171,11 @@ export class MessageService {
    *
    * deleteAfterReadAt = 10:05
    */
-  async markMessageAsRead(userId: string, messageId: string) {
+  async markMessageAsRead(
+    userId: string,
+    messageId: string,
+    conversationId: string,
+  ) {
     const message = await prisma.message.findUnique({
       where: {
         id: messageId,
@@ -191,6 +195,18 @@ export class MessageService {
       throw new Error("Message not found");
     }
 
+    /**
+     * Make sure the message actually belongs
+     * to the conversation the client claims.
+     */
+    if (message.conversationId !== conversationId) {
+      throw new Error("Message does not belong to this conversation");
+    }
+
+    /**
+     * Make sure the current user belongs
+     * to this conversation.
+     */
     const membership = await prisma.conversationMember.findUnique({
       where: {
         conversationId_userId: {
@@ -214,20 +230,24 @@ export class MessageService {
     }
 
     /**
-     * Sender does not need to mark
-     * their own message as read.
+     * Sender does not need to mark their
+     * own message as read.
      */
     if (message.senderId === userId) {
       return {
-        messageId,
-        read: true,
-        allMembersRead: await this.haveAllMembersReadMessage(messageId),
-        deleteAfterReadAt: message.deleteAfterReadAt,
+        conversationId: message.conversationId,
+
+        data: {
+          messageId,
+          read: true,
+          allMembersRead: await this.haveAllMembersReadMessage(messageId),
+          deleteAfterReadAt: message.deleteAfterReadAt,
+        },
       };
     }
 
     /**
-     * Move the user's read position forward only.
+     * Only move the read cursor forward.
      */
     const shouldUpdateLastRead =
       !membership.lastReadMessage ||
@@ -249,58 +269,71 @@ export class MessageService {
     }
 
     /**
-     * Check whether every recipient has now
+     * Check whether all recipients have
      * read this message.
      */
     const allMembersRead = await this.haveAllMembersReadMessage(messageId);
 
     /**
-     * Someone has not read it yet.
-     * Do not start the timer.
+     * Not everyone has read it yet.
      */
     if (!allMembersRead) {
       return {
-        messageId,
-        read: true,
-        allMembersRead: false,
-        deleteAfterReadAt: message.deleteAfterReadAt,
+        conversationId: message.conversationId,
+
+        data: {
+          messageId,
+          read: true,
+          allMembersRead: false,
+          deleteAfterReadAt: message.deleteAfterReadAt,
+        },
       };
     }
 
     /**
-     * Timer has already started.
+     * Timer already exists.
      */
     if (message.deleteAfterReadAt) {
       return {
-        messageId,
-        read: true,
-        allMembersRead: true,
-        deleteAfterReadAt: message.deleteAfterReadAt,
+        conversationId: message.conversationId,
+
+        data: {
+          messageId,
+          read: true,
+          allMembersRead: true,
+          deleteAfterReadAt: message.deleteAfterReadAt,
+        },
       };
     }
 
     /**
      * Everyone has read the message.
      *
-     * Get the timer from the conversation.
+     * Start the conversation timer.
      */
-    const deleteAfterReadMinutes = message.conversation.deleteAfterReadMinutes;
-
-    const deleteAfterReadAt = new Date(
-      Date.now() + deleteAfterReadMinutes * 60 * 1000,
+    const deleteAfterReadAt = this.getDeleteAfterReadAt(
+      message.conversation.deleteAfterReadMinutes,
     );
 
     /**
-     * Respect the absolute 7-day lifetime
-     * if you are keeping deleteAt.
+     * Respect the absolute 7-day lifetime.
      */
     const finalDeleteAfterReadAt = message.deleteAt
       ? this.getEarlierDate(deleteAfterReadAt, message.deleteAt)
       : deleteAfterReadAt;
 
-    const updatedMessage = await prisma.message.update({
+    /**
+     * Only set the timer if another request
+     * hasn't already set it.
+     *
+     * This helps prevent duplicate timer
+     * creation when multiple users read
+     * the message at nearly the same time.
+     */
+    const updatedMessage = await prisma.message.updateMany({
       where: {
         id: messageId,
+        deleteAfterReadAt: null,
       },
 
       data: {
@@ -308,11 +341,29 @@ export class MessageService {
       },
     });
 
+    /**
+     * Another request may have won the race.
+     * Read the current database value.
+     */
+    const currentMessage = await prisma.message.findUnique({
+      where: {
+        id: messageId,
+      },
+
+      select: {
+        deleteAfterReadAt: true,
+      },
+    });
+
     return {
-      messageId,
-      read: true,
-      allMembersRead: true,
-      deleteAfterReadAt: updatedMessage.deleteAfterReadAt,
+      conversationId: message.conversationId,
+
+      data: {
+        messageId,
+        read: true,
+        allMembersRead: true,
+        deleteAfterReadAt: currentMessage?.deleteAfterReadAt ?? null,
+      },
     };
   }
 
@@ -327,13 +378,25 @@ export class MessageService {
       where: {
         id: messageId,
       },
+
+      select: {
+        id: true,
+        conversationId: true,
+        senderId: true,
+        createdAt: true,
+      },
     });
 
     if (!message) {
       return false;
     }
 
-    const members = await prisma.conversationMember.findMany({
+    /**
+     * Get all recipients.
+     *
+     * Sender is excluded.
+     */
+    const recipients = await prisma.conversationMember.findMany({
       where: {
         conversationId: message.conversationId,
 
@@ -342,7 +405,9 @@ export class MessageService {
         },
       },
 
-      include: {
+      select: {
+        userId: true,
+
         lastReadMessage: {
           select: {
             id: true,
@@ -353,23 +418,25 @@ export class MessageService {
     });
 
     /**
-     * No recipients.
+     * If there are no recipients,
+     * everyone has technically read it.
      */
-    if (members.length === 0) {
+    if (recipients.length === 0) {
       return true;
     }
 
     /**
-     * A member has read this message if
-     * their last-read message is this message
-     * or a newer message.
+     * Every recipient must have a read
+     * position at this message or later.
      */
-    return members.every((member) => {
-      if (!member.lastReadMessage) {
+    return recipients.every((recipient) => {
+      const lastRead = recipient.lastReadMessage;
+
+      if (!lastRead) {
         return false;
       }
 
-      return member.lastReadMessage.createdAt >= message.createdAt;
+      return lastRead.createdAt >= message.createdAt;
     });
   }
 

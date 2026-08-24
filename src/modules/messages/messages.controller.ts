@@ -1,8 +1,4 @@
-import {
-  Request,
-  Response,
-  NextFunction,
-} from "express";
+import { Request, Response, NextFunction } from "express";
 
 import { MessageService } from "./messages.service";
 
@@ -87,17 +83,17 @@ export class MessageController {
     next: NextFunction,
   ): Promise<void> {
     try {
-      const messageId = req.params.messageId;
+      const { conversationId, messageId } = req.params;
 
-      if (typeof messageId !== "string") {
-        throw new Error("Invalid message ID");
+      if (typeof conversationId !== "string" || typeof messageId !== "string") {
+        throw new Error("Invalid conversation ID or message ID");
       }
 
-      const result =
-        await messageService.markMessageAsRead(
-          req.user!.id,
-          messageId
-        );
+      const result = await messageService.markMessageAsRead(
+        req.user!.id,
+        messageId,
+        conversationId,
+      );
 
       res.status(200).json({
         success: true,
@@ -124,12 +120,11 @@ export class MessageController {
         throw new Error("Invalid message ID");
       }
 
-      const message =
-        await messageService.updateMessage(
-          req.user!.id,
-          messageId,
-          res.locals.validated,
-        );
+      const message = await messageService.updateMessage(
+        req.user!.id,
+        messageId,
+        res.locals.validated,
+      );
 
       res.status(200).json({
         success: true,
@@ -156,11 +151,10 @@ export class MessageController {
         throw new Error("Invalid message ID");
       }
 
-      const message =
-        await messageService.deleteMessage(
-          req.user!.id,
-          messageId,
-        );
+      const message = await messageService.deleteMessage(
+        req.user!.id,
+        messageId,
+      );
 
       res.status(200).json({
         success: true,
