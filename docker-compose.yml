@@ -1,22 +1,20 @@
-name: ot-chat
-
 services:
-
   api:
     build:
-      context: ..
-      dockerfile: docker/Dockerfile
+      context: .
+      dockerfile: Dockerfile
 
     container_name: ot-chat-api
 
     restart: unless-stopped
 
     env_file:
-      - ../.env
+      - .env
 
     environment:
       NODE_ENV: production
-      DATABASE_URL: ${DATABASE_URL}
+      PORT: 8000
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}?schema=public
 
     ports:
       - "8000:8000"
@@ -25,10 +23,6 @@ services:
       db:
         condition: service_healthy
 
-    networks:
-      - app-network
-
-
   db:
     image: postgres:17-alpine
 
@@ -36,13 +30,13 @@ services:
 
     restart: unless-stopped
 
-    env_file:
-      - ../.env
-
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
+
+    ports:
+      - "5433:5432"
 
     volumes:
       - postgres_data:/var/lib/postgresql/data
@@ -53,19 +47,9 @@ services:
           "CMD-SHELL",
           "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"
         ]
-      interval: 10s
+      interval: 5s
       timeout: 5s
-      retries: 5
-      start_period: 10s
-
-    networks:
-      - app-network
-
+      retries: 10
 
 volumes:
   postgres_data:
-
-
-networks:
-  app-network:
-    driver: bridge
