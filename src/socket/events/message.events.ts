@@ -1,6 +1,7 @@
 import { Server, Socket } from "socket.io";
 
 import { MessageService } from "../../modules/messages/messages.service";
+import { prisma } from "../../lib/prisma";
 
 const messageService = new MessageService();
 
@@ -10,46 +11,54 @@ export function registerMessageEvents(io: Server, socket: Socket) {
   socket.on("message:send", async (data, callback) => {
     try {
       const userId = socket.data.userId;
-
       const { conversationId, ...messageInput } = data ?? {};
-
       if (!conversationId) {
         return callback?.({
           success: false,
-          message: "Conversation ID is required",
+          message: "Conversation ID is required"
         });
       }
-
-      const message = await messageService.sendMessage(
-        userId,
-        conversationId,
-        messageInput,
-      );
-
-      /**
-       * Send new message to everyone
-       * inside the conversation room.
+      /** * Create the message. */
+      const message = await messageService.sendMessage(userId, conversationId, messageInput,);
+      /** 
+       * Get all members of the conversation. 
+       * We use personal user rooms instead of 
+       * only the conversation room.
+       * This allows users to receive the message 
+       * even when they have NOT opened the 
+       *conversation. 
        */
-      io.to(`conversation:${conversationId}`).emit("message:new", message);
+      const members = await prisma.conversationMember.findMany(
+        {
+          where: { conversationId, },
+          select: { userId: true, },
+        });
 
-      /**
-       * Acknowledge sender.
-       */
-      callback?.({
-        success: true,
-        data: message,
-      });
+      /** 
+       * Send the message to every member's 
+       * personal socket room. 
+       * This updates: 
+       * - conversation list 
+       * - last message preview 
+       * - active conversation 
+      */
+
+      for (const member of members) {
+        io.to(`user:${member.userId}`)
+          .emit("message:new", message,);
+      }
+      /** * Acknowledge sender. */
+      callback?.({ success: true, data: message, });
+
     } catch (error) {
-      console.error("message:send error:", error);
-
+      console.error("message:send error:", error,);
       callback?.({
         success: false,
-        message:
-          error instanceof Error ? error.message : "Failed to send message",
+        message: error instanceof Error
+          ? error.message : "Failed to send message",
       });
     }
-  });
-
+  },);
   // message:read
   socket.on("message:read", async (data, callback) => {
     try {
