@@ -175,7 +175,7 @@ export class ConversationService {
    * Get user's conversations
    */
   async getMyConversations(userId: string) {
-    return prisma.conversation.findMany({
+    const conversations = await prisma.conversation.findMany({
       where: {
         members: {
           some: {
@@ -192,6 +192,31 @@ export class ConversationService {
                 profile: true,
               },
             },
+
+            lastReadMessage: {
+              select: {
+                id: true,
+                createdAt: true,
+              },
+            },
+          },
+        },
+
+        messages: {
+          orderBy: {
+            createdAt: "desc",
+          },
+
+          take: 1,
+
+          select: {
+            id: true,
+            conversationId: true,
+            senderId: true,
+            type: true,
+            content: true,
+            createdAt: true,
+            editedAt: true,
           },
         },
       },
@@ -200,6 +225,59 @@ export class ConversationService {
         updatedAt: "desc",
       },
     });
+
+    return Promise.all(
+      conversations.map(async (conversation) => {
+        const membership = conversation.members.find(
+          (member) => member.userId === userId,
+        );
+
+        if (!membership) {
+          return {
+            ...conversation,
+            lastMessage: conversation.messages[0] ?? null,
+            messages: undefined,
+            unreadCount: 0,
+          };
+        }
+
+        const unreadCount = await prisma.message.count({
+          where: {
+            conversationId: conversation.id,
+
+            /**
+             * Never count the user's own messages
+             * as unread.
+             */
+            senderId: {
+              not: userId,
+            },
+
+            /**
+             * If the user has never read anything,
+             * every message from other users is unread.
+             */
+            ...(membership.lastReadMessage
+              ? {
+                createdAt: {
+                  gt: membership.lastReadMessage.createdAt,
+                },
+              }
+              : {}),
+          },
+        });
+
+        return {
+          ...conversation,
+
+          lastMessage: conversation.messages[0] ?? null,
+
+          messages: undefined,
+
+          unreadCount,
+        };
+      }),
+    );
   }
 
   /**
