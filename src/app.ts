@@ -1,6 +1,5 @@
 import express, { Application, Request, Response } from "express";
 import cors from "cors";
-import config from "./config";
 import { router } from "./routes/router";
 
 const app: Application = express();
