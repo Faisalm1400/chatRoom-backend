@@ -1,6 +1,8 @@
 import { Socket } from "socket.io";
 import config from "../config";
-import jwt from "jsonwebtoken";
+import jwt, {
+  TokenExpiredError,
+} from "jsonwebtoken";
 
 interface AccessTokenPayload {
   sub: string;
@@ -11,18 +13,23 @@ export const authenticateSocket = (
   next: (err?: Error) => void,
 ) => {
   try {
-    const token = socket.handshake.auth?.token || socket.handshake.headers?.authorization?.split(" ")[1];
+    const token =
+      socket.handshake.auth?.token ||
+      socket.handshake.headers?.authorization?.split(
+        " ",
+      )[1];
 
     console.log(
       "Socket token:",
       token ? "Token received" : "No token",
     );
 
-    if (typeof token !== "string" || !token) {
+    if (
+      typeof token !== "string" ||
+      !token
+    ) {
       return next(
-        new Error(
-          "Authentication error: Token is missing or invalid.",
-        ),
+        new Error("UNAUTHORIZED"),
       );
     }
 
@@ -30,9 +37,7 @@ export const authenticateSocket = (
 
     if (!secret) {
       return next(
-        new Error(
-          "Authentication error: JWT secret is not configured.",
-        ),
+        new Error("JWT_SECRET_NOT_CONFIGURED"),
       );
     }
 
@@ -46,9 +51,7 @@ export const authenticateSocket = (
       typeof payload.sub !== "string"
     ) {
       return next(
-        new Error(
-          "Authentication error: Invalid token payload.",
-        ),
+        new Error("INVALID_TOKEN"),
       );
     }
 
@@ -65,10 +68,24 @@ export const authenticateSocket = (
       error,
     );
 
-    next(
-      new Error(
-        "Authentication error: Invalid token.",
-      ),
+    /**
+     * Access token has expired.
+     *
+     * Tell the frontend specifically so it
+     * can use the refresh token.
+     */
+    if (error instanceof TokenExpiredError) {
+      return next(
+        new Error("TOKEN_EXPIRED"),
+      );
+    }
+
+    /**
+     * Token exists but is invalid.
+     * Do NOT try to refresh in this case.
+     */
+    return next(
+      new Error("INVALID_TOKEN"),
     );
   }
 };
