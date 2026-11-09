@@ -14,5 +14,8 @@ model User {
   messages    Message[]
   reactions   Reaction[]
 
+  friendshipsSent     Friendship[] @relation("FriendshipRequester")
+  friendshipsReceived Friendship[] @relation("FriendshipAddressee")
+
   @@map("users")
 }

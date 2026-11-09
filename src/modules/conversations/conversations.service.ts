@@ -21,9 +21,14 @@ export class ConversationService {
   /**
    * Create direct conversation
    */
-  private async createDirectConversation(userId: string, otherUserId: string) {
+  private async createDirectConversation(
+    userId: string,
+    otherUserId: string,
+  ) {
     if (userId === otherUserId) {
-      throw new Error("You cannot create a conversation with yourself");
+      throw new Error(
+        "You cannot create a conversation with yourself",
+      );
     }
 
     const otherUser = await prisma.user.findUnique({
@@ -40,41 +45,80 @@ export class ConversationService {
       throw new Error("User is not active");
     }
 
-    // Check whether direct conversation already exists
-    const existingConversation = await prisma.conversation.findFirst({
+    /**
+     * Check friendship
+     *
+     * A friendship can exist in either direction:
+     *
+     * A -> B
+     * B -> A
+     *
+     * Only ACCEPTED friendships can create
+     * a direct conversation.
+     */
+    const friendship = await prisma.friendship.findFirst({
       where: {
-        type: "DIRECT",
+        status: "ACCEPTED",
 
-        AND: [
+        OR: [
           {
-            members: {
-              some: {
-                userId,
-              },
-            },
+            requesterId: userId,
+            addresseeId: otherUserId,
           },
           {
-            members: {
-              some: {
-                userId: otherUserId,
-              },
-            },
+            requesterId: otherUserId,
+            addresseeId: userId,
           },
         ],
       },
 
-      include: {
-        members: {
-          include: {
-            user: {
-              include: {
-                profile: true,
+      select: {
+        id: true,
+      },
+    });
+
+    if (!friendship) {
+      throw new Error(
+        "You can only start a conversation with a friend",
+      );
+    }
+
+    // Check whether direct conversation already exists
+    const existingConversation =
+      await prisma.conversation.findFirst({
+        where: {
+          type: "DIRECT",
+
+          AND: [
+            {
+              members: {
+                some: {
+                  userId,
+                },
+              },
+            },
+            {
+              members: {
+                some: {
+                  userId: otherUserId,
+                },
+              },
+            },
+          ],
+        },
+
+        include: {
+          members: {
+            include: {
+              user: {
+                include: {
+                  profile: true,
+                },
               },
             },
           },
         },
-      },
-    });
+      });
 
     if (existingConversation) {
       return existingConversation;

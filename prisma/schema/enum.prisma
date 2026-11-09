@@ -22,3 +22,10 @@ enum MessageType {
   AUDIO
   FILE
 }
+
+enum FriendshipStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  BLOCKED
+}

@@ -1,8 +1,6 @@
 import { Socket } from "socket.io";
 import config from "../config";
-import jwt, {
-  TokenExpiredError,
-} from "jsonwebtoken";
+import jwt from "jsonwebtoken";
 
 interface AccessTokenPayload {
   sub: string;
@@ -74,7 +72,7 @@ export const authenticateSocket = (
      * Tell the frontend specifically so it
      * can use the refresh token.
      */
-    if (error instanceof TokenExpiredError) {
+    if (error instanceof jwt.TokenExpiredError) {
       return next(
         new Error("TOKEN_EXPIRED"),
       );

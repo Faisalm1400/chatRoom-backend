@@ -1,0 +1,22 @@
+
+
+model Friendship {
+    id String @id @default(uuid()) @db.Uuid
+
+    requesterId String @db.Uuid
+    addresseeId String @db.Uuid
+
+    status FriendshipStatus @default(PENDING)
+
+    createdAt DateTime @default(now()) @db.Timestamptz(6)
+    updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+    requester User @relation("FriendshipRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+
+    addressee User @relation("FriendshipAddressee", fields: [addresseeId], references: [id], onDelete: Cascade)
+
+    @@unique([requesterId, addresseeId])
+    @@index([requesterId])
+    @@index([addresseeId])
+    @@map("friendships")
+}

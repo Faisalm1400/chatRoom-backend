@@ -6,6 +6,7 @@ import { registerConversationEvents } from "./conversation.events";
 import { registerMessageEvents } from "./message.events";
 import { registerReactionEvents } from "./reaction.events";
 import { registerCallEvents } from "./call.events";
+import { registerFriendEvents } from "./friend.events";
 
 export const registerSocketEvents = (io: Server) => {
   /**
@@ -61,6 +62,9 @@ export const registerSocketEvents = (io: Server) => {
      * Register call events
      */
     registerCallEvents(io, socket);
+
+    // Friend events
+    registerFriendEvents(io, socket);
 
     /**
      * Disconnect
