@@ -4,7 +4,7 @@ services:
       context: .
       dockerfile: Dockerfile
 
-    container_name: ot-chat-api
+    container_name: chatroom-api
 
     restart: unless-stopped
 
@@ -26,7 +26,7 @@ services:
   db:
     image: postgres:17-alpine
 
-    container_name: ot-chat-db
+    container_name: chatroom-db
 
     restart: unless-stopped
 
