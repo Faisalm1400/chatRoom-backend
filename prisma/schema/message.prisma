@@ -9,16 +9,16 @@ model Message {
 
   replyToMessageId String? @db.Uuid
 
-  createdAt DateTime  @default(now()) @db.Timestamptz(6)
-  editedAt  DateTime? @db.Timestamptz(6)
-  deleteAt DateTime? @db.Timestamptz(6)
+  createdAt         DateTime  @default(now()) @db.Timestamptz(6)
+  editedAt          DateTime? @db.Timestamptz(6)
+  deleteAt          DateTime? @db.Timestamptz(6)
   deleteAfterReadAt DateTime? @db.Timestamptz(6)
 
-  conversation      Conversation        @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
 
-  sender            User                @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  sender User @relation(fields: [senderId], references: [id], onDelete: Cascade)
 
-  replyToMessage    Message?            @relation("MessageReplies", fields: [replyToMessageId], references: [id], onDelete: SetNull)
+  replyToMessage Message? @relation("MessageReplies", fields: [replyToMessageId], references: [id], onDelete: SetNull)
 
   replies Message[] @relation("MessageReplies")
 

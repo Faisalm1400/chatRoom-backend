@@ -5,8 +5,8 @@ import { authenticateSocket } from "../socket.auth";
 import { registerConversationEvents } from "./conversation.events";
 import { registerMessageEvents } from "./message.events";
 import { registerReactionEvents } from "./reaction.events";
-import { registerCallEvents } from "./call.events";
 import { registerFriendEvents } from "./friend.events";
+import { registerCallEvents } from "../../modules/calls/call.socket";
 
 export const registerSocketEvents = (io: Server) => {
   /**

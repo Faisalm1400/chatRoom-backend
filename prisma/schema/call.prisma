@@ -1,0 +1,22 @@
+model Call {
+  id             String @id @default(uuid()) @db.Uuid
+  conversationId String @db.Uuid
+  callerId       String @db.Uuid
+  receiverId     String @db.Uuid
+
+  caller   User @relation("CallCaller", fields: [callerId], references: [id])
+  receiver User @relation("CallReceiver", fields: [receiverId], references: [id])
+
+  type   CallType
+  status CallStatus @default(INITIATED)
+
+  startedAt  DateTime?
+  answeredAt DateTime?
+  endedAt    DateTime?
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([conversationId, createdAt])
+  @@index([callerId, createdAt])
+  @@index([receiverId, createdAt])
+}

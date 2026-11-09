@@ -14,7 +14,7 @@ model MessageAttachment {
 
   createdAt DateTime @default(now()) @db.Timestamptz(6)
 
-  message   Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
 
   @@index([messageId])
   @@map("message_attachments")

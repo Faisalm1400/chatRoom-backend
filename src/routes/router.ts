@@ -8,6 +8,7 @@ import { conversationRouter } from "../modules/conversations/conversations.route
 import { messageRouter } from "../modules/messages/messages.routes";
 import { reactionRouter } from "../modules/reactions/reactions.routes";
 import { createFriendRouter } from "../modules/friends/friend.routes";
+import callRoutes from "../modules/calls/call.routes";
 
 export const createRouter = (io: Server) => {
     const route = Router();
@@ -23,6 +24,7 @@ export const createRouter = (io: Server) => {
     route.use("/reactions", reactionRouter);
 
     route.use("/friends", createFriendRouter(io));
+    route.use("/calls", callRoutes);
 
     return route;
 };

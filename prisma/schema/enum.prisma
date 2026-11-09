@@ -29,3 +29,19 @@ enum FriendshipStatus {
   REJECTED
   BLOCKED
 }
+
+enum CallType {
+  AUDIO
+  VIDEO
+}
+
+enum CallStatus {
+  INITIATED
+  RINGING
+  ACCEPTED
+  REJECTED
+  MISSED
+  CANCELLED
+  ENDED
+  FAILED
+}

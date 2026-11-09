@@ -17,5 +17,8 @@ model User {
   friendshipsSent     Friendship[] @relation("FriendshipRequester")
   friendshipsReceived Friendship[] @relation("FriendshipAddressee")
 
+  callsInitiated Call[] @relation("CallCaller")
+  callsReceived  Call[] @relation("CallReceiver")
+
   @@map("users")
 }
