@@ -7,6 +7,12 @@ import cors from "cors";
 
 const app: Application = express();
 
+app.use((req, res, next) => {
+  console.log("[REQUEST]", req.method, req.url);
+  console.log("[ORIGIN]", req.headers.origin);
+  next();
+});
+
 app.use(
   cors({
     origin: true,
